@@ -20,3 +20,7 @@ frontend/.vite/
 .vscode/
 .DS_Store
 Thumbs.db
+
+.project
+.classpath
+.settings/
