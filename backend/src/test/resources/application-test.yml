@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:flysmart_test;MODE=MySQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+
+flysmart:
+  jwt:
+    secret: VGVzdFNlY3JldEtleUZvckZseVNtYXJ0U3ByaW5nQm9vdFRlc3RpbmdPbmx5MjU2Qml0cw==
+    expiration-ms: 3600000
+  cors:
+    allowed-origins: http://localhost:5173

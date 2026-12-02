@@ -1,0 +1,15 @@
+package com.flysmart.dto.auth;
+
+/**
+ * Response returned upon successful registration or login.
+ */
+public record AuthResponse(
+        String accessToken,
+        String tokenType,
+        long expiresInMs,
+        UserResponse user
+) {
+    public static AuthResponse bearer(String accessToken, long expiresInMs, UserResponse user) {
+        return new AuthResponse(accessToken, "Bearer", expiresInMs, user);
+    }
+}

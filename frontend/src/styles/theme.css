@@ -1,0 +1,44 @@
+:root {
+  /* FlySmart Aviation Brand Tokens */
+  --fs-navy-950: #071426;
+  --fs-navy-900: #0b1f3a;
+  --fs-navy-800: #132e53;
+  --fs-navy-700: #1e4273;
+
+  --fs-sky-600: #0284c7;
+  --fs-sky-500: #0ea5e9;
+  --fs-sky-100: #e0f2fe;
+  --fs-sky-50: #f0f9ff;
+
+  --fs-coral-600: #ea580c;
+  --fs-coral-500: #f97316;
+  --fs-coral-100: #ffedd5;
+
+  --fs-bg: #f4f7fb;
+  --fs-surface: #ffffff;
+  --fs-surface-muted: #f8fafc;
+  --fs-border: #dce4f0;
+  --fs-border-strong: #c2cfe2;
+
+  --fs-text: #0f172a;
+  --fs-text-muted: #475569;
+  --fs-text-subtle: #64748b;
+
+  --fs-success: #059669;
+  --fs-success-bg: #ecfdf5;
+  --fs-warning: #d97706;
+  --fs-warning-bg: #fffbeb;
+  --fs-danger: #dc2626;
+  --fs-danger-bg: #fef2f2;
+
+  --fs-shadow-sm: 0 1px 3px rgba(11, 31, 58, 0.08);
+  --fs-shadow-md: 0 10px 28px rgba(11, 31, 58, 0.09);
+  --fs-shadow-lg: 0 20px 45px rgba(11, 31, 58, 0.14);
+
+  --fs-radius-sm: 8px;
+  --fs-radius-md: 12px;
+  --fs-radius-lg: 18px;
+  --fs-radius-pill: 999px;
+
+  --fs-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
