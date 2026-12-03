@@ -39,9 +39,12 @@ flysmart:
     email:
       enabled: ${EMAIL_NOTIFICATIONS_ENABLED:true}
       from: ${MAIL_FROM:no-reply@flysmart.app}
+      resend-api-key: ${RESEND_API_KEY:}
+      brevo-api-key: ${BREVO_API_KEY:}
     whatsapp:
       webhook-url: ${WHATSAPP_WEBHOOK_URL:}
       api-token: ${WHATSAPP_API_TOKEN:}
+      meta-phone-number-id: ${META_WHATSAPP_PHONE_NUMBER_ID:}
       twilio-account-sid: ${TWILIO_ACCOUNT_SID:}
       twilio-auth-token: ${TWILIO_AUTH_TOKEN:}
       twilio-from: ${TWILIO_WHATSAPP_FROM:}
