@@ -20,10 +20,31 @@ spring:
         format_sql: true
         jdbc:
           time_zone: UTC
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:true}
 
 flysmart:
   seed:
     enabled: ${FLYSMART_SEED_ENABLED:true}
+  notifications:
+    email:
+      enabled: ${EMAIL_NOTIFICATIONS_ENABLED:true}
+      from: ${MAIL_FROM:no-reply@flysmart.app}
+    whatsapp:
+      webhook-url: ${WHATSAPP_WEBHOOK_URL:}
+      api-token: ${WHATSAPP_API_TOKEN:}
+      twilio-account-sid: ${TWILIO_ACCOUNT_SID:}
+      twilio-auth-token: ${TWILIO_AUTH_TOKEN:}
+      twilio-from: ${TWILIO_WHATSAPP_FROM:}
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}

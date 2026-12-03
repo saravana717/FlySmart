@@ -1,7 +1,17 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, CheckCircle2, Download, Plane, Ticket, XCircle } from 'lucide-react';
+import {
+  Calendar,
+  CalendarPlus,
+  CheckCircle2,
+  Download,
+  MessageCircle,
+  Plane,
+  Ticket,
+  XCircle,
+} from 'lucide-react';
 import { downloadBoardingPassPdf } from '../api/bookingApi';
+import { buildWhatsappTicketUrl, downloadFlightCalendarEvent } from '../utils/calendarExport';
 import { extractApiError } from '../utils/errorUtils';
 import { formatCurrency, formatDateTime, formatDuration, formatTime } from '../utils/formatters';
 
@@ -10,6 +20,7 @@ export default function PnrTicketCard({
   onCancel,
   cancelling = false,
   showDetailsLink = true,
+  whatsappUrl = '',
 }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -116,15 +127,36 @@ export default function PnrTicketCard({
 
       <div className="pnr-card-actions">
         {isConfirmed && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={downloadingPdf}
-            onClick={handleDownloadPdf}
-          >
-            <Download size={16} />
-            <span>{downloadingPdf ? 'Generating PDF...' : 'Download Boarding Pass (PDF)'}</span>
-          </button>
+          <>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={downloadingPdf}
+              onClick={handleDownloadPdf}
+            >
+              <Download size={16} />
+              <span>{downloadingPdf ? 'Generating PDF...' : 'Download Boarding Pass (PDF)'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => downloadFlightCalendarEvent(booking)}
+            >
+              <CalendarPlus size={16} />
+              <span>Add to Calendar (.ics)</span>
+            </button>
+
+            <a
+              href={whatsappUrl || buildWhatsappTicketUrl(booking)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-whatsapp"
+            >
+              <MessageCircle size={16} />
+              <span>Send via WhatsApp</span>
+            </a>
+          </>
         )}
 
         {showDetailsLink && (

@@ -186,6 +186,8 @@ npm run build
 | **Bookings** | `POST /api/v1/bookings` | Authenticated | Reserve seats (manual or auto-assigned), preserve `pricePerSeat`, generate PNR |
 | **Bookings** | `GET /api/v1/bookings/my` | Authenticated | List current user's bookings (`bookedAt DESC`) |
 | **Bookings** | `GET /api/v1/bookings/{pnr}` | Owner / `ADMIN` | Get ticket details by PNR |
+| **Bookings** | `GET /api/v1/bookings/{pnr}/notifications` | Owner / `ADMIN` | Fetch Email & WhatsApp notification receipts & previews |
+| **Bookings** | `POST /api/v1/bookings/{pnr}/notifications/resend` | Owner / `ADMIN` | Re-dispatch Email & WhatsApp ticket notifications |
 | **Bookings** | `GET /api/v1/bookings/{pnr}/ticket.pdf` | Owner / `ADMIN` | Download PDF boarding pass for confirmed bookings |
 | **Bookings** | `PATCH /api/v1/bookings/{pnr}/cancel` | Owner / `ADMIN` | Cancel booking and restore seats (idempotency-protected) |
 | **Admin** | `GET /api/v1/admin/analytics` | `ADMIN` | Get revenue, booking, occupancy %, and top routes metrics |

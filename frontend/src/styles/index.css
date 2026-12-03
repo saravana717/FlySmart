@@ -1991,3 +1991,135 @@ select {
     grid-template-columns: 1fr;
   }
 }
+
+/* Email & WhatsApp Ticket Notifications + Share Buttons */
+.btn-whatsapp {
+  background: #16a34a;
+  color: #ffffff;
+  border: 1px solid #15803d;
+}
+
+.btn-whatsapp:hover:not(:disabled) {
+  background: #15803d;
+}
+
+.btn-sm {
+  padding: 0.42rem 0.78rem;
+  font-size: 0.82rem;
+}
+
+.notifications-panel {
+  margin-top: 1.5rem;
+  background: var(--fs-surface);
+  border: 1px solid var(--fs-border);
+  border-radius: var(--fs-radius-lg);
+  padding: 1.4rem;
+  box-shadow: var(--fs-shadow-sm);
+}
+
+.notifications-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.notifications-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.notification-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.notification-card {
+  background: var(--fs-surface-muted);
+  border: 1px solid var(--fs-border);
+  border-radius: var(--fs-radius-md);
+  padding: 1rem 1.1rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.notification-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.notification-channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--fs-navy-900);
+}
+
+.notification-status-pill {
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--fs-radius-pill);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.notification-status-pill.status-sent,
+.notification-status-pill.status-ready_link {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.notification-status-pill.status-simulated {
+  background: var(--fs-sky-50);
+  color: var(--fs-sky-600);
+}
+
+.notification-status-pill.status-failed {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.notification-meta {
+  font-size: 0.85rem;
+  color: var(--fs-text-muted);
+  display: grid;
+  gap: 0.22rem;
+}
+
+.notification-time {
+  font-size: 0.77rem;
+  color: var(--fs-text-subtle);
+}
+
+.notification-preview-box {
+  background: #ffffff;
+  border: 1px solid var(--fs-border);
+  border-radius: var(--fs-radius-sm);
+  padding: 0.75rem;
+  font-family: inherit;
+  font-size: 0.81rem;
+  white-space: pre-wrap;
+  color: var(--fs-navy-900);
+  margin: 0;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.notification-card-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 760px) {
+  .notification-grid {
+    grid-template-columns: 1fr;
+  }
+}

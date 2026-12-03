@@ -6,6 +6,7 @@ import com.flysmart.dto.booking.PassengerRequest;
 import com.flysmart.entity.BookingStatus;
 import com.flysmart.entity.Gender;
 import com.flysmart.repository.BookingRepository;
+import com.flysmart.service.BookingNotificationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -31,6 +32,12 @@ class BookingServiceImplTest {
 
     @Mock
     private BookingRepository bookingRepository;
+
+    @Mock
+    private BoardingPassPdfService boardingPassPdfService;
+
+    @Mock
+    private BookingNotificationService bookingNotificationService;
 
     @InjectMocks
     private BookingServiceImpl bookingService;

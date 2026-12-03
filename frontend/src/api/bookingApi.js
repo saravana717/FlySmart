@@ -20,6 +20,18 @@ export async function cancelBooking(pnr) {
   return data;
 }
 
+export async function getBookingNotifications(pnr) {
+  const { data } = await axiosInstance.get(`/bookings/${encodeURIComponent(pnr)}/notifications`);
+  return data;
+}
+
+export async function resendBookingNotifications(pnr) {
+  const { data } = await axiosInstance.post(
+    `/bookings/${encodeURIComponent(pnr)}/notifications/resend`
+  );
+  return data;
+}
+
 export async function downloadBoardingPassPdf(pnr) {
   const response = await axiosInstance.get(`/bookings/${encodeURIComponent(pnr)}/ticket.pdf`, {
     responseType: 'blob',

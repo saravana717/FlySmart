@@ -7,7 +7,10 @@ import com.flysmart.entity.BookingStatus;
 import com.flysmart.entity.User;
 import com.flysmart.exception.BadRequestException;
 import com.flysmart.repository.BookingRepository;
+import com.flysmart.service.BookingNotificationService;
 import com.flysmart.service.BookingService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,27 +24,34 @@ import java.util.function.Supplier;
 @Service
 public class BookingServiceImpl implements BookingService {
 
+    private static final Logger log = LoggerFactory.getLogger(BookingServiceImpl.class);
     private static final int MAX_OPTIMISTIC_LOCK_ATTEMPTS = 3;
 
     private final BookingTransactionalService transactionalService;
     private final BookingRepository bookingRepository;
     private final BoardingPassPdfService boardingPassPdfService;
+    private final BookingNotificationService bookingNotificationService;
 
     public BookingServiceImpl(
             BookingTransactionalService transactionalService,
             BookingRepository bookingRepository,
-            BoardingPassPdfService boardingPassPdfService
+            BoardingPassPdfService boardingPassPdfService,
+            BookingNotificationService bookingNotificationService
     ) {
         this.transactionalService = transactionalService;
         this.bookingRepository = bookingRepository;
         this.boardingPassPdfService = boardingPassPdfService;
+        this.bookingNotificationService = bookingNotificationService;
     }
 
     @Override
     public BookingResponse createBooking(String userEmail, CreateBookingRequest request) {
-        return executeWithOptimisticLockRetry(
+        BookingResponse response = executeWithOptimisticLockRetry(
                 () -> transactionalService.createBookingAttempt(userEmail, request)
         );
+        dispatchSafely(() -> bookingNotificationService.sendBookingConfirmedNotifications(response.id()),
+                response.pnr());
+        return response;
     }
 
     @Override
@@ -64,9 +74,12 @@ public class BookingServiceImpl implements BookingService {
 
     @Override
     public BookingResponse cancelBooking(String userEmail, String pnr) {
-        return executeWithOptimisticLockRetry(
+        BookingResponse response = executeWithOptimisticLockRetry(
                 () -> transactionalService.cancelBookingAttempt(userEmail, pnr)
         );
+        dispatchSafely(() -> bookingNotificationService.sendBookingCancelledNotifications(response.id()),
+                response.pnr());
+        return response;
     }
 
     @Override
@@ -80,6 +93,14 @@ public class BookingServiceImpl implements BookingService {
             throw new BadRequestException("Boarding pass is only available for confirmed bookings.");
         }
         return boardingPassPdfService.generate(booking);
+    }
+
+    private void dispatchSafely(Runnable action, String pnr) {
+        try {
+            action.run();
+        } catch (Exception ex) {
+            log.warn("Notification dispatch failed for PNR {}: {}", pnr, ex.getMessage());
+        }
     }
 
     private BookingResponse executeWithOptimisticLockRetry(Supplier<BookingResponse> action) {

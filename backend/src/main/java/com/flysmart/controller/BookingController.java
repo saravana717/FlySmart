@@ -1,7 +1,9 @@
 package com.flysmart.controller;
 
+import com.flysmart.dto.booking.BookingNotificationResponse;
 import com.flysmart.dto.booking.BookingResponse;
 import com.flysmart.dto.booking.CreateBookingRequest;
+import com.flysmart.service.BookingNotificationService;
 import com.flysmart.service.BookingService;
 import jakarta.validation.Valid;
 import org.springframework.http.ContentDisposition;
@@ -29,9 +31,14 @@ import java.util.Locale;
 public class BookingController {
 
     private final BookingService bookingService;
+    private final BookingNotificationService bookingNotificationService;
 
-    public BookingController(BookingService bookingService) {
+    public BookingController(
+            BookingService bookingService,
+            BookingNotificationService bookingNotificationService
+    ) {
         this.bookingService = bookingService;
+        this.bookingNotificationService = bookingNotificationService;
     }
 
     @PostMapping
@@ -75,5 +82,25 @@ public class BookingController {
             @PathVariable String pnr
     ) {
         return ResponseEntity.ok(bookingService.cancelBooking(authentication.getName(), pnr));
+    }
+
+    @GetMapping("/{pnr}/notifications")
+    public ResponseEntity<List<BookingNotificationResponse>> getBookingNotifications(
+            Authentication authentication,
+            @PathVariable String pnr
+    ) {
+        return ResponseEntity.ok(
+                bookingNotificationService.getNotificationsForBooking(authentication.getName(), pnr)
+        );
+    }
+
+    @PostMapping("/{pnr}/notifications/resend")
+    public ResponseEntity<List<BookingNotificationResponse>> resendBookingNotifications(
+            Authentication authentication,
+            @PathVariable String pnr
+    ) {
+        return ResponseEntity.ok(
+                bookingNotificationService.resendNotifications(authentication.getName(), pnr)
+        );
     }
 }

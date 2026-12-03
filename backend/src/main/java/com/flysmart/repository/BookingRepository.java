@@ -18,6 +18,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @EntityGraph(attributePaths = {"flight", "passengers", "user"})
     Optional<Booking> findByPnrIgnoreCase(String pnr);
 
+    @EntityGraph(attributePaths = {"flight", "passengers", "user"})
+    Optional<Booking> findWithDetailsById(Long id);
+
     @EntityGraph(attributePaths = {"flight", "passengers"})
     List<Booking> findByUserIdOrderByBookedAtDesc(Long userId);
 

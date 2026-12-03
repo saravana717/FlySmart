@@ -29,6 +29,8 @@ vi.mock('../api/bookingApi', () => ({
   getBookingByPnr: vi.fn(),
   cancelBooking: vi.fn(),
   downloadBoardingPassPdf: vi.fn(),
+  getBookingNotifications: vi.fn(),
+  resendBookingNotifications: vi.fn(),
 }));
 
 vi.mock('../api/adminFlightApi', () => ({
@@ -175,6 +177,29 @@ describe('FlySmart Phase 6 Search, Booking, PNR & Admin Flows', () => {
       occupiedSeats: ['1A', '1B'],
     });
     bookingApi.createBooking.mockResolvedValue(SAMPLE_BOOKING);
+    bookingApi.getBookingNotifications.mockResolvedValue([
+      {
+        id: 1,
+        channel: 'EMAIL',
+        status: 'SIMULATED',
+        recipient: 'aarav@flysmart.com',
+        subject: 'FlySmart E-Ticket Confirmed · PNR FS8K4M2P (DEL -> BOM)',
+        messagePreview: 'Hello Aarav Sharma, Your FlySmart reservation is CONFIRMED!',
+        actionUrl: null,
+        createdAt: '2027-08-01T10:00:02Z',
+      },
+      {
+        id: 2,
+        channel: 'WHATSAPP',
+        status: 'READY_LINK',
+        recipient: '+91 9876543210',
+        subject: 'WhatsApp E-Ticket Alert · FS8K4M2P',
+        messagePreview: 'FlySmart Ticket Confirmed! PNR: FS8K4M2P',
+        actionUrl: 'https://wa.me/919876543210?text=FlySmart',
+        createdAt: '2027-08-01T10:00:02Z',
+      },
+    ]);
+    bookingApi.resendBookingNotifications.mockResolvedValue([]);
 
     renderWithRouter(['/book/10?passengers=2']);
 
@@ -210,6 +235,13 @@ describe('FlySmart Phase 6 Search, Booking, PNR & Admin Flows', () => {
     expect(screen.getAllByText('FS8K4M2P').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/seat 1a/i)).toBeInTheDocument();
     expect(screen.getByText(/seat 1b/i)).toBeInTheDocument();
+    expect(await screen.findByText('aarav@flysmart.com')).toBeInTheDocument();
+    expect(screen.getByText('+91 9876543210')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /add to calendar/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /open whatsapp ticket/i })).toHaveAttribute(
+      'href',
+      'https://wa.me/919876543210?text=FlySmart'
+    );
 
     bookingApi.downloadBoardingPassPdf.mockResolvedValue();
     await user.click(screen.getByRole('button', { name: /download boarding pass/i }));
