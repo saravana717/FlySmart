@@ -8,6 +8,7 @@ import * as authApi from '../api/authApi';
 import * as flightApi from '../api/flightApi';
 import * as bookingApi from '../api/bookingApi';
 import * as adminFlightApi from '../api/adminFlightApi';
+import * as flightWatchApi from '../api/flightWatchApi';
 
 vi.mock('../api/authApi', () => ({
   registerUser: vi.fn(),
@@ -39,6 +40,12 @@ vi.mock('../api/adminFlightApi', () => ({
   updateAdminFlight: vi.fn(),
   deleteAdminFlight: vi.fn(),
   getAdminAnalytics: vi.fn(),
+}));
+
+vi.mock('../api/flightWatchApi', () => ({
+  createFlightWatch: vi.fn(),
+  getMyFlightWatches: vi.fn(),
+  removeFlightWatch: vi.fn(),
 }));
 
 const SAMPLE_FLIGHT = {
@@ -382,5 +389,82 @@ describe('FlySmart Phase 6 Search, Booking, PNR & Admin Flows', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Cannot delete flight with active confirmed bookings. Cancel the flight instead.'
     );
+  });
+
+  it('creates a fare drop alert from FlightCard and renders triggered alerts on AlertsPage', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem('flysmart_access_token', 'user-jwt');
+    authApi.fetchCurrentUser.mockResolvedValue({
+      id: 1,
+      fullName: 'Aarav Sharma',
+      email: 'aarav@flysmart.com',
+      role: 'USER',
+    });
+    flightApi.browseFlights.mockResolvedValue({
+      content: [SAMPLE_FLIGHT],
+      page: 0,
+      size: 6,
+      totalElements: 1,
+      totalPages: 1,
+      first: true,
+      last: true,
+    });
+    flightWatchApi.createFlightWatch.mockResolvedValue({
+      id: 99,
+      watchType: 'FARE_DROP',
+      status: 'ACTIVE',
+      baselinePrice: 4500,
+      targetPrice: 4000,
+      requiredSeats: 1,
+      flight: SAMPLE_FLIGHT,
+    });
+
+    const firstRender = renderWithRouter(['/flights']);
+    expect(await screen.findByText('FS101')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /watch fare/i }));
+    await user.type(screen.getByLabelText(/notify if fare drops below/i), '4000');
+    await user.click(screen.getByRole('button', { name: /save fare alert/i }));
+
+    await waitFor(() => {
+      expect(flightWatchApi.createFlightWatch).toHaveBeenCalledWith({
+        flightId: 10,
+        watchType: 'FARE_DROP',
+        targetPrice: 4000,
+        requiredSeats: 1,
+      });
+    });
+    expect(await screen.findByText(/fare alert active below/i)).toBeInTheDocument();
+    firstRender.unmount();
+
+    flightWatchApi.getMyFlightWatches.mockResolvedValue([
+      {
+        id: 99,
+        watchType: 'FARE_DROP',
+        status: 'TRIGGERED',
+        baselinePrice: 4500,
+        targetPrice: 4000,
+        requiredSeats: 1,
+        alertMessage: 'Fare dropped on FS101 (DEL -> BOM) from INR 4500.00 to INR 3800.00!',
+        actionUrl: 'https://wa.me/919876543210?text=FareDrop',
+        triggeredAt: '2027-08-01T12:00:00Z',
+        createdAt: '2027-08-01T10:00:00Z',
+        flight: { ...SAMPLE_FLIGHT, price: 3800 },
+      },
+    ]);
+    flightWatchApi.removeFlightWatch.mockResolvedValue();
+
+    renderWithRouter(['/alerts']);
+    expect(await screen.findByText(/fare drop alerts & waitlist/i)).toBeInTheDocument();
+    expect(await screen.findByText(/alert triggered/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /open whatsapp alert/i })).toHaveAttribute(
+      'href',
+      'https://wa.me/919876543210?text=FareDrop'
+    );
+
+    await user.click(screen.getByRole('button', { name: /remove/i }));
+    await waitFor(() => {
+      expect(flightWatchApi.removeFlightWatch).toHaveBeenCalledWith(99);
+    });
   });
 });

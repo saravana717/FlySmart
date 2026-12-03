@@ -14,6 +14,7 @@ import com.flysmart.exception.ResourceNotFoundException;
 import com.flysmart.repository.BookingRepository;
 import com.flysmart.repository.FlightRepository;
 import com.flysmart.service.FlightService;
+import com.flysmart.service.FlightWatchService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -46,10 +47,16 @@ public class FlightServiceImpl implements FlightService {
 
     private final FlightRepository flightRepository;
     private final BookingRepository bookingRepository;
+    private final FlightWatchService flightWatchService;
 
-    public FlightServiceImpl(FlightRepository flightRepository, BookingRepository bookingRepository) {
+    public FlightServiceImpl(
+            FlightRepository flightRepository,
+            BookingRepository bookingRepository,
+            FlightWatchService flightWatchService
+    ) {
         this.flightRepository = flightRepository;
         this.bookingRepository = bookingRepository;
+        this.flightWatchService = flightWatchService;
     }
 
     @Override
@@ -248,6 +255,9 @@ public class FlightServiceImpl implements FlightService {
             );
         }
 
+        BigDecimal previousPrice = flight.getPrice();
+        int previousAvailableSeats = flight.getAvailableSeats();
+
         flight.setFlightNumber(normalizedFlightNumber);
         flight.setAirlineName(request.airlineName().trim());
         flight.setSourceCode(normalizeCode(request.sourceCode()));
@@ -263,7 +273,9 @@ public class FlightServiceImpl implements FlightService {
             flight.setStatus(request.status());
         }
 
-        return FlightResponse.from(flightRepository.save(flight));
+        Flight saved = flightRepository.saveAndFlush(flight);
+        flightWatchService.evaluateFlightWatches(saved.getId(), previousPrice, previousAvailableSeats);
+        return FlightResponse.from(saved);
     }
 
     @Override

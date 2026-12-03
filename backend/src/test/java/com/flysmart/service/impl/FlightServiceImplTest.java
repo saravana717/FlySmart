@@ -9,6 +9,7 @@ import com.flysmart.exception.BadRequestException;
 import com.flysmart.exception.ConflictException;
 import com.flysmart.repository.BookingRepository;
 import com.flysmart.repository.FlightRepository;
+import com.flysmart.service.FlightWatchService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -35,6 +36,9 @@ class FlightServiceImplTest {
 
     @Mock
     private BookingRepository bookingRepository;
+
+    @Mock
+    private FlightWatchService flightWatchService;
 
     @InjectMocks
     private FlightServiceImpl flightService;
@@ -115,7 +119,7 @@ class FlightServiceImplTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("20");
 
-        when(flightRepository.save(any(Flight.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(flightRepository.saveAndFlush(any(Flight.class))).thenAnswer(inv -> inv.getArgument(0));
         FlightRequest validIncrease = new FlightRequest(
                 "FS202", "FlySmart Airways", "BLR", "Bengaluru", "DEL", "New Delhi",
                 dep, dep.plusMinutes(165), 120, new BigDecimal("5500.00"), FlightStatus.SCHEDULED

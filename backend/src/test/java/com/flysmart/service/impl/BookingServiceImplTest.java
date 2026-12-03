@@ -7,6 +7,7 @@ import com.flysmart.entity.BookingStatus;
 import com.flysmart.entity.Gender;
 import com.flysmart.repository.BookingRepository;
 import com.flysmart.service.BookingNotificationService;
+import com.flysmart.service.FlightWatchService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -38,6 +39,9 @@ class BookingServiceImplTest {
 
     @Mock
     private BookingNotificationService bookingNotificationService;
+
+    @Mock
+    private FlightWatchService flightWatchService;
 
     @InjectMocks
     private BookingServiceImpl bookingService;

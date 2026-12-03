@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import { AuthProvider } from './context/AuthContext';
 import AccountPage from './pages/AccountPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
+import AlertsPage from './pages/AlertsPage';
 import BookFlightPage from './pages/BookFlightPage';
 import BookingDetailPage from './pages/BookingDetailPage';
 import HomePage from './pages/HomePage';
@@ -44,6 +45,14 @@ export function AppRoutes() {
             element={
               <ProtectedRoute>
                 <BookingDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/alerts"
+            element={
+              <ProtectedRoute>
+                <AlertsPage />
               </ProtectedRoute>
             }
           />

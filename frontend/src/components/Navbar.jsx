@@ -53,6 +53,9 @@ export default function Navbar() {
                 <NavLink to="/bookings" className="nav-link" onClick={closeMenu}>
                   My Bookings
                 </NavLink>
+                <NavLink to="/alerts" className="nav-link" onClick={closeMenu}>
+                  Fare Alerts
+                </NavLink>
                 <NavLink to="/account" className="nav-link" onClick={closeMenu}>
                   My Account
                 </NavLink>

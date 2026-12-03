@@ -190,6 +190,9 @@ npm run build
 | **Bookings** | `POST /api/v1/bookings/{pnr}/notifications/resend` | Owner / `ADMIN` | Re-dispatch Email & WhatsApp ticket notifications |
 | **Bookings** | `GET /api/v1/bookings/{pnr}/ticket.pdf` | Owner / `ADMIN` | Download PDF boarding pass for confirmed bookings |
 | **Bookings** | `PATCH /api/v1/bookings/{pnr}/cancel` | Owner / `ADMIN` | Cancel booking and restore seats (idempotency-protected) |
+| **Alerts** | `POST /api/v1/watches` | Authenticated | Subscribe to a fare-drop alert or sold-out flight waitlist |
+| **Alerts** | `GET /api/v1/watches/my` | Authenticated | View active and triggered fare-drop / waitlist alerts |
+| **Alerts** | `DELETE /api/v1/watches/{id}` | Owner / `ADMIN` | Remove a fare-drop or waitlist subscription |
 | **Admin** | `GET /api/v1/admin/analytics` | `ADMIN` | Get revenue, booking, occupancy %, and top routes metrics |
 | **Admin** | `GET /api/v1/admin/flights` | `ADMIN` | List all flights with pagination & sorting |
 | **Admin** | `POST /api/v1/admin/flights` | `ADMIN` | Create a new scheduled flight |

@@ -9,6 +9,7 @@ import com.flysmart.exception.BadRequestException;
 import com.flysmart.repository.BookingRepository;
 import com.flysmart.service.BookingNotificationService;
 import com.flysmart.service.BookingService;
+import com.flysmart.service.FlightWatchService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
@@ -31,17 +32,20 @@ public class BookingServiceImpl implements BookingService {
     private final BookingRepository bookingRepository;
     private final BoardingPassPdfService boardingPassPdfService;
     private final BookingNotificationService bookingNotificationService;
+    private final FlightWatchService flightWatchService;
 
     public BookingServiceImpl(
             BookingTransactionalService transactionalService,
             BookingRepository bookingRepository,
             BoardingPassPdfService boardingPassPdfService,
-            BookingNotificationService bookingNotificationService
+            BookingNotificationService bookingNotificationService,
+            FlightWatchService flightWatchService
     ) {
         this.transactionalService = transactionalService;
         this.bookingRepository = bookingRepository;
         this.boardingPassPdfService = boardingPassPdfService;
         this.bookingNotificationService = bookingNotificationService;
+        this.flightWatchService = flightWatchService;
     }
 
     @Override
@@ -79,6 +83,10 @@ public class BookingServiceImpl implements BookingService {
         );
         dispatchSafely(() -> bookingNotificationService.sendBookingCancelledNotifications(response.id()),
                 response.pnr());
+        if (response.flight() != null && response.flight().id() != null) {
+            dispatchSafely(() -> flightWatchService.evaluateWaitlistOnSeatsRestored(response.flight().id()),
+                    response.pnr());
+        }
         return response;
     }
 
