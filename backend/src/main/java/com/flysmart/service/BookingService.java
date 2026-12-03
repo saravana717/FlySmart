@@ -17,4 +17,6 @@ public interface BookingService {
     BookingResponse getBookingByPnr(String userEmail, String pnr);
 
     BookingResponse cancelBooking(String userEmail, String pnr);
+
+    byte[] generateBoardingPassPdf(String userEmail, String pnr);
 }

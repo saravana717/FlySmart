@@ -4,7 +4,10 @@ import com.flysmart.dto.booking.BookingResponse;
 import com.flysmart.dto.booking.CreateBookingRequest;
 import com.flysmart.service.BookingService;
 import jakarta.validation.Valid;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,9 +19,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
- * Authenticated endpoints for creating flight bookings, viewing booking history, and cancelling tickets.
+ * Authenticated endpoints for creating flight bookings, viewing history, downloading tickets, and cancelling.
  */
 @RestController
 @RequestMapping("/api/v1/bookings")
@@ -50,6 +54,19 @@ public class BookingController {
             @PathVariable String pnr
     ) {
         return ResponseEntity.ok(bookingService.getBookingByPnr(authentication.getName(), pnr));
+    }
+
+    @GetMapping(value = "/{pnr}/ticket.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> downloadBoardingPass(
+            Authentication authentication,
+            @PathVariable String pnr
+    ) {
+        byte[] pdfBytes = bookingService.generateBoardingPassPdf(authentication.getName(), pnr);
+        String filename = "FlySmart-Ticket-" + pnr.trim().toUpperCase(Locale.ROOT) + ".pdf";
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        headers.setContentDisposition(ContentDisposition.attachment().filename(filename).build());
+        return ResponseEntity.ok().headers(headers).body(pdfBytes);
     }
 
     @PatchMapping("/{pnr}/cancel")

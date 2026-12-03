@@ -25,6 +25,19 @@ vi.mock('../api/adminFlightApi', () => ({
   createAdminFlight: vi.fn(),
   updateAdminFlight: vi.fn(),
   deleteAdminFlight: vi.fn(),
+  getAdminAnalytics: vi.fn().mockResolvedValue({
+    totalFlights: 0,
+    scheduledFlights: 0,
+    cancelledFlights: 0,
+    totalBookings: 0,
+    confirmedBookings: 0,
+    cancelledBookings: 0,
+    totalConfirmedRevenue: 0,
+    totalSeatCapacity: 0,
+    bookedSeats: 0,
+    occupancyRatePercent: 0,
+    topRoutes: [],
+  }),
 }));
 
 function renderApp(initialEntries = ['/']) {

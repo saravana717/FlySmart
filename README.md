@@ -41,12 +41,14 @@ MySQL 8 Database (users, flights, bookings, passengers)
 ### Traveler Features
 - User registration and sign-in with client & server validation
 - Search scheduled flights by origin, destination, departure date, and passenger count with pagination and sorting (`departureTime`, `price`, `availableSeats`)
-- Multi-passenger booking (`1–9` travelers per booking) with live fare summary and automatic seat assignment (`1A`, `1B`, ...)
-- Instant unique 8-character PNR generation (`FS` + 6 characters, e.g. `FS8K4M2P`)
-- Booking history with status filters (`ALL`, `CONFIRMED`, `CANCELLED`), PNR lookup, and self-service cancellation with atomic seat restoration
+- **Interactive Cabin Seat Map**: Pick specific cabin seats (`1A`–`F`) on a visual aircraft grid with real-time occupied seat indicators, or auto-assign seats
+- Multi-passenger booking (`1–9` travelers per booking) with live fare summary and instant unique 8-character PNR generation (`FS` + 6 characters, e.g. `FS8K4M2P`)
+- **Downloadable PDF Boarding Pass**: Generate and download a formatted FlySmart e-ticket PDF (`OpenPDF`) for confirmed bookings
+- Booking history with status filters (`ALL`, `CONFIRMED`, `CANCELLED`), PNR lookup, and self-service cancellation with atomic seat & seat-map restoration
 
 ### Admin Features
 - Protected `/admin` dashboard restricted to `ADMIN` accounts
+- **Revenue & Occupancy Analytics**: Live KPIs for confirmed revenue, booking counts, seat occupancy %, and top-performing routes
 - View all flights (including `SCHEDULED`, `CANCELLED`, and `COMPLETED`) with pagination
 - Create new flights, update schedules/fares/seat capacity (recalculating `availableSeats` safely without dropping below booked seats), and cancel flights
 - Safe flight deletion preventing removal when confirmed or historical bookings exist
@@ -57,7 +59,7 @@ MySQL 8 Database (users, flights, bookings, passengers)
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Backend** | Java 21, Spring Boot 3.4.1, Spring Web, Spring Security 6, Spring Data JPA, Hibernate 6, Bean Validation, `jjwt` 0.12.6, Maven |
+| **Backend** | Java 21, Spring Boot 3.4.1, Spring Web, Spring Security 6, Spring Data JPA, Hibernate 6, Bean Validation, `jjwt` 0.12.6, OpenPDF 2.0.3, Maven |
 | **Database** | MySQL 8 (Runtime), H2 `MODE=MySQL` (Automated Tests) |
 | **Frontend** | React 18, Vite 6, React Router 6, Axios, Lucide Icons, Custom CSS Design System |
 | **Testing** | JUnit 5, Spring Boot Test, MockMvc, Mockito, Vitest, React Testing Library |
@@ -176,12 +178,17 @@ npm run build
 | **Auth** | `POST /api/v1/auth/register` | Public | Register a new `USER` account and return JWT |
 | **Auth** | `POST /api/v1/auth/login` | Public | Authenticate credentials and return JWT |
 | **Auth** | `GET /api/v1/auth/me` | Authenticated | Fetch authenticated user's profile |
+| **Flights** | `GET /api/v1/flights` | Public | Browse upcoming scheduled flights (optional `source`, `destination`, `maxPrice`, pagination & sorting) |
+| **Flights** | `GET /api/v1/flights/summary` | Public | Get total scheduled flights, route count, seats, and min/max/avg fare rates |
 | **Flights** | `GET /api/v1/flights/search` | Public | Paginated & sorted search (`source`, `destination`, `date`, `passengers`, `page`, `size`, `sortBy`, `sortDir`) |
 | **Flights** | `GET /api/v1/flights/{id}` | Public | Get flight details by ID |
-| **Bookings** | `POST /api/v1/bookings` | Authenticated | Reserve seats, preserve `pricePerSeat`, generate PNR |
+| **Flights** | `GET /api/v1/flights/{id}/seats` | Public | Get cabin seat map & occupied seats for a flight |
+| **Bookings** | `POST /api/v1/bookings` | Authenticated | Reserve seats (manual or auto-assigned), preserve `pricePerSeat`, generate PNR |
 | **Bookings** | `GET /api/v1/bookings/my` | Authenticated | List current user's bookings (`bookedAt DESC`) |
 | **Bookings** | `GET /api/v1/bookings/{pnr}` | Owner / `ADMIN` | Get ticket details by PNR |
+| **Bookings** | `GET /api/v1/bookings/{pnr}/ticket.pdf` | Owner / `ADMIN` | Download PDF boarding pass for confirmed bookings |
 | **Bookings** | `PATCH /api/v1/bookings/{pnr}/cancel` | Owner / `ADMIN` | Cancel booking and restore seats (idempotency-protected) |
+| **Admin** | `GET /api/v1/admin/analytics` | `ADMIN` | Get revenue, booking, occupancy %, and top routes metrics |
 | **Admin** | `GET /api/v1/admin/flights` | `ADMIN` | List all flights with pagination & sorting |
 | **Admin** | `POST /api/v1/admin/flights` | `ADMIN` | Create a new scheduled flight |
 | **Admin** | `PUT /api/v1/admin/flights/{id}` | `ADMIN` | Update flight schedule, fare, seats, or status |

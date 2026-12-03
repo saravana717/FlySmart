@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, CheckCircle2, Plane, Ticket, XCircle } from 'lucide-react';
+import { Calendar, CheckCircle2, Download, Plane, Ticket, XCircle } from 'lucide-react';
+import { downloadBoardingPassPdf } from '../api/bookingApi';
+import { extractApiError } from '../utils/errorUtils';
 import { formatCurrency, formatDateTime, formatDuration, formatTime } from '../utils/formatters';
 
 export default function PnrTicketCard({
@@ -10,12 +12,27 @@ export default function PnrTicketCard({
   showDetailsLink = true,
 }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
   const { flight } = booking;
   const isConfirmed = booking.status === 'CONFIRMED';
 
   const handleConfirmCancel = async () => {
     await onCancel(booking.pnr);
     setConfirmingCancel(false);
+  };
+
+  const handleDownloadPdf = async () => {
+    setDownloadError('');
+    setDownloadingPdf(true);
+    try {
+      await downloadBoardingPassPdf(booking.pnr);
+    } catch (err) {
+      const parsed = extractApiError(err, 'Unable to download PDF boarding pass.');
+      setDownloadError(parsed.message);
+    } finally {
+      setDownloadingPdf(false);
+    }
   };
 
   return (
@@ -91,7 +108,25 @@ export default function PnrTicketCard({
         </div>
       )}
 
+      {downloadError && (
+        <div className="field-error" role="alert" style={{ marginTop: '0.65rem' }}>
+          {downloadError}
+        </div>
+      )}
+
       <div className="pnr-card-actions">
+        {isConfirmed && (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={downloadingPdf}
+            onClick={handleDownloadPdf}
+          >
+            <Download size={16} />
+            <span>{downloadingPdf ? 'Generating PDF...' : 'Download Boarding Pass (PDF)'}</span>
+          </button>
+        )}
+
         {showDetailsLink && (
           <Link to={`/bookings/${booking.pnr}`} className="btn btn-outline">
             View PNR Ticket

@@ -1,18 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
+  BarChart3,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Edit3,
+  IndianRupee,
+  Plane,
   Plus,
   ShieldCheck,
+  Ticket,
   Trash2,
   X,
 } from 'lucide-react';
 import {
   createAdminFlight,
   deleteAdminFlight,
+  getAdminAnalytics,
   getAdminFlights,
   updateAdminFlight,
 } from '../api/adminFlightApi';
@@ -42,6 +47,7 @@ export default function AdminDashboardPage() {
   const { user } = useAuth();
 
   const [flightsPage, setFlightsPage] = useState(null);
+  const [analytics, setAnalytics] = useState(null);
   const [page, setPage] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -61,8 +67,12 @@ export default function AdminDashboardPage() {
     setLoading(true);
     setError('');
     try {
-      const data = await getAdminFlights({ page, size: 8, sortBy: 'departureTime', sortDir: 'asc' });
-      setFlightsPage(data);
+      const [flightsData, analyticsData] = await Promise.all([
+        getAdminFlights({ page, size: 8, sortBy: 'departureTime', sortDir: 'asc' }),
+        getAdminAnalytics().catch(() => null),
+      ]);
+      setFlightsPage(flightsData);
+      setAnalytics(analyticsData);
     } catch (err) {
       const parsed = extractApiError(err, 'Unable to load flights.');
       setError(parsed.message);
@@ -228,6 +238,86 @@ export default function AdminDashboardPage() {
             <span>Add Flight</span>
           </button>
         </div>
+
+        {analytics && (
+          <div className="analytics-section">
+            <div className="kpi-grid">
+              <div className="kpi-card">
+                <div className="kpi-header">
+                  <span>Confirmed Revenue</span>
+                  <IndianRupee size={17} color="#059669" />
+                </div>
+                <div className="kpi-value">{formatCurrency(analytics.totalConfirmedRevenue)}</div>
+                <div className="kpi-sub">
+                  Across {analytics.confirmedBookings} confirmed bookings
+                </div>
+              </div>
+
+              <div className="kpi-card">
+                <div className="kpi-header">
+                  <span>Seat Occupancy</span>
+                  <BarChart3 size={17} color="#0284C7" />
+                </div>
+                <div className="kpi-value">{analytics.occupancyRatePercent}%</div>
+                <div className="kpi-sub">
+                  {analytics.bookedSeats} of {analytics.totalSeatCapacity} scheduled seats booked
+                </div>
+              </div>
+
+              <div className="kpi-card">
+                <div className="kpi-header">
+                  <span>Total Bookings</span>
+                  <Ticket size={17} color="#F97316" />
+                </div>
+                <div className="kpi-value">{analytics.totalBookings}</div>
+                <div className="kpi-sub">
+                  {analytics.cancelledBookings} cancelled
+                </div>
+              </div>
+
+              <div className="kpi-card">
+                <div className="kpi-header">
+                  <span>Active Flights</span>
+                  <Plane size={17} color="#0B1F3A" />
+                </div>
+                <div className="kpi-value">{analytics.scheduledFlights}</div>
+                <div className="kpi-sub">
+                  {analytics.totalFlights} total ({analytics.cancelledFlights} cancelled)
+                </div>
+              </div>
+            </div>
+
+            {analytics.topRoutes && analytics.topRoutes.length > 0 && (
+              <div className="top-routes-card">
+                <h2 className="summary-title" style={{ marginBottom: '0.85rem' }}>
+                  Top Performing Routes
+                </h2>
+                <div className="top-routes-list">
+                  {analytics.topRoutes.map((route) => {
+                    const maxRev = Number(analytics.topRoutes[0]?.revenue || 1);
+                    const pct = Math.max(8, Math.round((Number(route.revenue) / maxRev) * 100));
+                    return (
+                      <div key={`${route.sourceCode}-${route.destinationCode}`} className="top-route-row">
+                        <div className="top-route-label">
+                          <strong>
+                            {route.sourceCode} → {route.destinationCode}
+                          </strong>
+                          <span>
+                            {route.bookingCount} {route.bookingCount === 1 ? 'booking' : 'bookings'}
+                          </span>
+                        </div>
+                        <div className="top-route-bar-track">
+                          <div className="top-route-bar-fill" style={{ width: `${pct}%` }} />
+                        </div>
+                        <div className="top-route-rev">{formatCurrency(route.revenue)}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {successMsg && (
           <div className="alert-banner alert-success" role="status">

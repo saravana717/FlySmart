@@ -2,6 +2,8 @@ package com.flysmart.controller;
 
 import com.flysmart.dto.common.PagedResponse;
 import com.flysmart.dto.flight.FlightResponse;
+import com.flysmart.dto.flight.FlightSeatMapResponse;
+import com.flysmart.dto.flight.FlightSummaryResponse;
 import com.flysmart.service.FlightService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -11,10 +13,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Public endpoints for searching scheduled flights and viewing flight details.
+ * Public endpoints for browsing, searching, summarizing, and inspecting scheduled flights.
  */
 @RestController
 @RequestMapping("/api/v1/flights")
@@ -24,6 +27,26 @@ public class FlightController {
 
     public FlightController(FlightService flightService) {
         this.flightService = flightService;
+    }
+
+    @GetMapping
+    public ResponseEntity<PagedResponse<FlightResponse>> browseFlights(
+            @RequestParam(required = false) String source,
+            @RequestParam(required = false) String destination,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "departureTime") String sortBy,
+            @RequestParam(defaultValue = "asc") String sortDir
+    ) {
+        return ResponseEntity.ok(
+                flightService.browseFlights(source, destination, maxPrice, page, size, sortBy, sortDir)
+        );
+    }
+
+    @GetMapping("/summary")
+    public ResponseEntity<FlightSummaryResponse> getFlightSummary() {
+        return ResponseEntity.ok(flightService.getFlightSummary());
     }
 
     @GetMapping("/search")
@@ -45,5 +68,10 @@ public class FlightController {
     @GetMapping("/{id}")
     public ResponseEntity<FlightResponse> getFlightById(@PathVariable Long id) {
         return ResponseEntity.ok(flightService.getFlightById(id));
+    }
+
+    @GetMapping("/{id}/seats")
+    public ResponseEntity<FlightSeatMapResponse> getFlightSeatMap(@PathVariable Long id) {
+        return ResponseEntity.ok(flightService.getFlightSeatMap(id));
     }
 }

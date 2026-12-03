@@ -24,8 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Executes single transactional attempts for booking creation and cancellation so optimistic
@@ -76,7 +78,11 @@ public class BookingTransactionalService {
             );
         }
 
-        int bookedBefore = flight.getTotalSeats() - flight.getAvailableSeats();
+        Set<String> occupiedSeats = new HashSet<>(
+                bookingRepository.findOccupiedSeatNumbersByFlightId(flight.getId())
+        );
+        String[] resolvedSeats = resolveSeatAssignments(passengerRequests, occupiedSeats, flight.getTotalSeats());
+
         flight.setAvailableSeats(flight.getAvailableSeats() - passengerCount);
         flightRepository.saveAndFlush(flight);
 
@@ -87,8 +93,7 @@ public class BookingTransactionalService {
         Booking booking = new Booking(pnr, user, flight, passengerCount, pricePerSeat, totalAmount);
         for (int i = 0; i < passengerCount; i++) {
             PassengerRequest p = passengerRequests.get(i);
-            String seatNumber = formatSeatNumber(bookedBefore + i);
-            booking.addPassenger(new Passenger(p.fullName().trim(), p.age(), p.gender(), seatNumber));
+            booking.addPassenger(new Passenger(p.fullName().trim(), p.age(), p.gender(), resolvedSeats[i]));
         }
 
         Booking saved = bookingRepository.saveAndFlush(booking);
@@ -142,6 +147,74 @@ public class BookingTransactionalService {
         boolean isAdmin = caller.getRole() == Role.ADMIN;
         if (!isOwner && !isAdmin) {
             throw new UnauthorizedActionException("You do not have permission to access this booking.");
+        }
+    }
+
+    private String[] resolveSeatAssignments(
+            List<PassengerRequest> passengerRequests,
+            Set<String> occupiedSeats,
+            int totalSeats
+    ) {
+        String[] assigned = new String[passengerRequests.size()];
+        Set<String> claimedInRequest = new HashSet<>();
+
+        // First pass: validate and reserve explicitly selected seats
+        for (int i = 0; i < passengerRequests.size(); i++) {
+            String rawSeat = passengerRequests.get(i).seatNumber();
+            if (rawSeat == null || rawSeat.isBlank()) {
+                continue;
+            }
+            String seat = rawSeat.trim().toUpperCase(Locale.ROOT);
+            int seatIndex = parseSeatIndex(seat);
+            if (seatIndex < 0 || seatIndex >= totalSeats) {
+                throw new BadRequestException(
+                        "Selected seat " + seat + " does not exist on this aircraft (" + totalSeats + " seats)."
+                );
+            }
+            if (occupiedSeats.contains(seat) || !claimedInRequest.add(seat)) {
+                throw new ConflictException("Seat " + seat + " is already occupied or selected more than once.");
+            }
+            assigned[i] = seat;
+        }
+
+        // Second pass: auto-assign remaining passengers to next unoccupied cabin seats
+        int scanIndex = 0;
+        for (int i = 0; i < passengerRequests.size(); i++) {
+            if (assigned[i] != null) {
+                continue;
+            }
+            while (scanIndex < totalSeats) {
+                String candidate = formatSeatNumber(scanIndex++);
+                if (!occupiedSeats.contains(candidate) && claimedInRequest.add(candidate)) {
+                    assigned[i] = candidate;
+                    break;
+                }
+            }
+            if (assigned[i] == null) {
+                throw new InsufficientSeatsException("No unassigned cabin seats remain on this flight.");
+            }
+        }
+
+        return assigned;
+    }
+
+    private int parseSeatIndex(String seat) {
+        if (seat.length() < 2) {
+            return -1;
+        }
+        char letter = seat.charAt(seat.length() - 1);
+        int colIndex = letter - 'A';
+        if (colIndex < 0 || colIndex >= SEAT_LETTERS.length) {
+            return -1;
+        }
+        try {
+            int row = Integer.parseInt(seat.substring(0, seat.length() - 1));
+            if (row < 1) {
+                return -1;
+            }
+            return (row - 1) * SEAT_LETTERS.length + colIndex;
+        } catch (NumberFormatException ex) {
+            return -1;
         }
     }
 

@@ -19,3 +19,17 @@ export async function cancelBooking(pnr) {
   const { data } = await axiosInstance.patch(`/bookings/${encodeURIComponent(pnr)}/cancel`);
   return data;
 }
+
+export async function downloadBoardingPassPdf(pnr) {
+  const response = await axiosInstance.get(`/bookings/${encodeURIComponent(pnr)}/ticket.pdf`, {
+    responseType: 'blob',
+  });
+  const blobUrl = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.setAttribute('download', `FlySmart-Ticket-${pnr}.pdf`);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(blobUrl);
+}

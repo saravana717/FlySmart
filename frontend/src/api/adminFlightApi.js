@@ -25,3 +25,8 @@ export async function updateAdminFlight(flightId, payload) {
 export async function deleteAdminFlight(flightId) {
   await axiosInstance.delete(`/admin/flights/${flightId}`);
 }
+
+export async function getAdminAnalytics() {
+  const { data } = await axiosInstance.get('/admin/analytics');
+  return data;
+}

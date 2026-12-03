@@ -1,8 +1,15 @@
 import { ArrowRight, Clock, Plane } from 'lucide-react';
-import { formatCurrency, formatDate, formatDuration, formatTime } from '../utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+  formatDuration,
+  formatTime,
+  getTimeOfDaySlot,
+} from '../utils/formatters';
 
 export default function FlightCard({ flight, passengers = 1, onSelect }) {
   const canBook = flight.status === 'SCHEDULED' && flight.availableSeats >= passengers;
+  const timeSlot = getTimeOfDaySlot(flight.departureTime);
 
   return (
     <article className="flight-card">
@@ -13,6 +20,7 @@ export default function FlightCard({ flight, passengers = 1, onSelect }) {
         <div>
           <div className="airline-name">{flight.airlineName}</div>
           <div className="flight-number">{flight.flightNumber}</div>
+          {timeSlot && <span className="time-slot-pill">{timeSlot} Departure</span>}
         </div>
       </div>
 

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Plus, RefreshCw, Ticket, Trash2 } from 'lucide-react';
 import { createBooking } from '../api/bookingApi';
-import { getFlightById } from '../api/flightApi';
+import { getFlightById, getFlightSeatMap } from '../api/flightApi';
+import SeatMapSelector from '../components/SeatMapSelector';
 import { useAuth } from '../context/AuthContext';
 import { extractApiError } from '../utils/errorUtils';
 import { formatCurrency, formatDateTime, formatDuration } from '../utils/formatters';
@@ -12,6 +13,7 @@ function createEmptyPassenger(defaultName = '') {
     fullName: defaultName,
     age: '',
     gender: 'MALE',
+    seatNumber: '',
   };
 }
 
@@ -24,6 +26,8 @@ export default function BookFlightPage() {
   const initialCount = Math.min(9, Math.max(1, Number(searchParams.get('passengers') || 1)));
 
   const [flight, setFlight] = useState(null);
+  const [seatMap, setSeatMap] = useState(null);
+  const [activePassengerIndex, setActivePassengerIndex] = useState(0);
   const [loadingFlight, setLoadingFlight] = useState(true);
   const [flightError, setFlightError] = useState('');
 
@@ -40,8 +44,12 @@ export default function BookFlightPage() {
     setLoadingFlight(true);
     setFlightError('');
     try {
-      const data = await getFlightById(flightId);
-      setFlight(data);
+      const [flightData, seatMapData] = await Promise.all([
+        getFlightById(flightId),
+        getFlightSeatMap(flightId).catch(() => null),
+      ]);
+      setFlight(flightData);
+      setSeatMap(seatMapData);
     } catch (err) {
       const parsed = extractApiError(err, 'Unable to load selected flight.');
       setFlightError(parsed.message);
@@ -70,6 +78,7 @@ export default function BookFlightPage() {
   const handleRemovePassenger = (index) => {
     if (passengers.length <= 1) return;
     setPassengers((prev) => prev.filter((_, idx) => idx !== index));
+    setActivePassengerIndex((prevIdx) => Math.max(0, prevIdx >= index ? prevIdx - 1 : prevIdx));
   };
 
   const validate = () => {
@@ -102,11 +111,17 @@ export default function BookFlightPage() {
     try {
       const booking = await createBooking({
         flightId: flight.id,
-        passengers: passengers.map((p) => ({
-          fullName: p.fullName.trim(),
-          age: Number(p.age),
-          gender: p.gender,
-        })),
+        passengers: passengers.map((p) => {
+          const entry = {
+            fullName: p.fullName.trim(),
+            age: Number(p.age),
+            gender: p.gender,
+          };
+          if (p.seatNumber) {
+            entry.seatNumber = p.seatNumber;
+          }
+          return entry;
+        }),
       });
       navigate(`/bookings/${booking.pnr}`, {
         replace: true,
@@ -275,6 +290,14 @@ export default function BookFlightPage() {
                   </div>
                 </div>
               ))}
+
+              <SeatMapSelector
+                seatMap={seatMap}
+                passengers={passengers}
+                activePassengerIndex={activePassengerIndex}
+                onSelectActivePassenger={setActivePassengerIndex}
+                onAssignSeat={(idx, seat) => handlePassengerChange(idx, 'seatNumber', seat)}
+              />
 
               <button
                 type="submit"

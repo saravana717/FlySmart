@@ -10,6 +10,8 @@ spring:
     open-in-view: false
 
 flysmart:
+  seed:
+    enabled: false
   jwt:
     secret: VGVzdFNlY3JldEtleUZvckZseVNtYXJ0U3ByaW5nQm9vdFRlc3RpbmdPbmx5MjU2Qml0cw==
     expiration-ms: 3600000

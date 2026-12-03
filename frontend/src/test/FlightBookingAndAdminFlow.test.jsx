@@ -16,8 +16,11 @@ vi.mock('../api/authApi', () => ({
 }));
 
 vi.mock('../api/flightApi', () => ({
+  browseFlights: vi.fn(),
+  getFlightSummary: vi.fn(),
   searchFlights: vi.fn(),
   getFlightById: vi.fn(),
+  getFlightSeatMap: vi.fn(),
 }));
 
 vi.mock('../api/bookingApi', () => ({
@@ -25,6 +28,7 @@ vi.mock('../api/bookingApi', () => ({
   getMyBookings: vi.fn(),
   getBookingByPnr: vi.fn(),
   cancelBooking: vi.fn(),
+  downloadBoardingPassPdf: vi.fn(),
 }));
 
 vi.mock('../api/adminFlightApi', () => ({
@@ -32,6 +36,7 @@ vi.mock('../api/adminFlightApi', () => ({
   createAdminFlight: vi.fn(),
   updateAdminFlight: vi.fn(),
   deleteAdminFlight: vi.fn(),
+  getAdminAnalytics: vi.fn(),
 }));
 
 const SAMPLE_FLIGHT = {
@@ -81,6 +86,43 @@ describe('FlySmart Phase 6 Search, Booking, PNR & Admin Flows', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage.clear();
+    flightApi.getFlightSummary.mockResolvedValue({
+      totalScheduledFlights: 15,
+      uniqueRoutes: 11,
+      totalAvailableSeats: 2290,
+      minPrice: 2850,
+      maxPrice: 6490,
+      averagePrice: 4620,
+    });
+  });
+
+  it('browses all scheduled flights, summary stats, and filters by max fare rate', async () => {
+    const user = userEvent.setup();
+    flightApi.browseFlights.mockResolvedValue({
+      content: [SAMPLE_FLIGHT],
+      page: 0,
+      size: 6,
+      totalElements: 15,
+      totalPages: 3,
+      first: true,
+      last: false,
+    });
+
+    renderWithRouter(['/flights']);
+
+    expect(await screen.findByText(/flight schedule & fare directory/i)).toBeInTheDocument();
+    expect(screen.getAllByText('15').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/morning departure/i)).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText(/max fare/i), '5000');
+
+    await waitFor(() => {
+      expect(flightApi.browseFlights).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          maxPrice: 5000,
+        })
+      );
+    });
   });
 
   it('searches flights from the Home page and renders paginated results', async () => {
@@ -124,16 +166,28 @@ describe('FlySmart Phase 6 Search, Booking, PNR & Admin Flows', () => {
       role: 'USER',
     });
     flightApi.getFlightById.mockResolvedValue(SAMPLE_FLIGHT);
+    flightApi.getFlightSeatMap.mockResolvedValue({
+      flightId: 10,
+      flightNumber: 'FS101',
+      totalSeats: 18,
+      availableSeats: 16,
+      seatsPerRow: 6,
+      occupiedSeats: ['1A', '1B'],
+    });
     bookingApi.createBooking.mockResolvedValue(SAMPLE_BOOKING);
 
     renderWithRouter(['/book/10?passengers=2']);
 
     expect(await screen.findByText(/traveler details/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /seat 1a occupied/i })).toBeDisabled();
 
     await user.type(screen.getByLabelText(/age/i, { selector: '#p-age-0' }), '29');
     await user.type(screen.getByLabelText(/full name/i, { selector: '#p-name-1' }), 'Meera Sharma');
     await user.type(screen.getByLabelText(/age/i, { selector: '#p-age-1' }), '27');
     await user.selectOptions(screen.getByLabelText(/gender/i, { selector: '#p-gender-1' }), 'FEMALE');
+
+    await user.click(screen.getByRole('button', { name: /seat 2a available/i }));
+    await user.click(screen.getByRole('button', { name: /seat 2b available/i }));
 
     await user.click(screen.getByRole('button', { name: /confirm booking/i }));
 
@@ -141,8 +195,8 @@ describe('FlySmart Phase 6 Search, Booking, PNR & Admin Flows', () => {
       expect(bookingApi.createBooking).toHaveBeenCalledWith({
         flightId: 10,
         passengers: [
-          { fullName: 'Aarav Sharma', age: 29, gender: 'MALE' },
-          { fullName: 'Meera Sharma', age: 27, gender: 'FEMALE' },
+          { fullName: 'Aarav Sharma', age: 29, gender: 'MALE', seatNumber: '2A' },
+          { fullName: 'Meera Sharma', age: 27, gender: 'FEMALE', seatNumber: '2B' },
         ],
       });
     });
@@ -151,6 +205,12 @@ describe('FlySmart Phase 6 Search, Booking, PNR & Admin Flows', () => {
     expect(screen.getAllByText('FS8K4M2P').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/seat 1a/i)).toBeInTheDocument();
     expect(screen.getByText(/seat 1b/i)).toBeInTheDocument();
+
+    bookingApi.downloadBoardingPassPdf.mockResolvedValue();
+    await user.click(screen.getByRole('button', { name: /download boarding pass/i }));
+    await waitFor(() => {
+      expect(bookingApi.downloadBoardingPassPdf).toHaveBeenCalledWith('FS8K4M2P');
+    });
   });
 
   it('loads booking history and cancels a confirmed booking', async () => {
@@ -200,6 +260,21 @@ describe('FlySmart Phase 6 Search, Booking, PNR & Admin Flows', () => {
       first: true,
       last: true,
     });
+    adminFlightApi.getAdminAnalytics.mockResolvedValue({
+      totalFlights: 1,
+      scheduledFlights: 1,
+      cancelledFlights: 0,
+      totalBookings: 2,
+      confirmedBookings: 2,
+      cancelledBookings: 0,
+      totalConfirmedRevenue: 9000,
+      totalSeatCapacity: 180,
+      bookedSeats: 2,
+      occupancyRatePercent: 1.1,
+      topRoutes: [
+        { sourceCode: 'DEL', destinationCode: 'BOM', bookingCount: 2, revenue: 9000 },
+      ],
+    });
     adminFlightApi.createAdminFlight.mockResolvedValue({
       ...SAMPLE_FLIGHT,
       id: 11,
@@ -221,6 +296,9 @@ describe('FlySmart Phase 6 Search, Booking, PNR & Admin Flows', () => {
     renderWithRouter(['/admin']);
 
     expect(await screen.findByText('FS101')).toBeInTheDocument();
+    expect(screen.getByText(/confirmed revenue/i)).toBeInTheDocument();
+    expect(screen.getByText(/1\.1%/i)).toBeInTheDocument();
+    expect(screen.getByText(/top performing routes/i)).toBeInTheDocument();
 
     // Add Flight
     await user.click(screen.getByRole('button', { name: /^add flight$/i }));

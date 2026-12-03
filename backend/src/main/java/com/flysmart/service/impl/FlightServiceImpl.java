@@ -3,6 +3,8 @@ package com.flysmart.service.impl;
 import com.flysmart.dto.common.PagedResponse;
 import com.flysmart.dto.flight.FlightRequest;
 import com.flysmart.dto.flight.FlightResponse;
+import com.flysmart.dto.flight.FlightSeatMapResponse;
+import com.flysmart.dto.flight.FlightSummaryResponse;
 import com.flysmart.entity.BookingStatus;
 import com.flysmart.entity.Flight;
 import com.flysmart.entity.FlightStatus;
@@ -19,6 +21,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Locale;
@@ -30,6 +34,7 @@ import java.util.Set;
 @Service
 public class FlightServiceImpl implements FlightService {
 
+    private static final int SEATS_PER_ROW = 6;
     private static final int MAX_PAGE_SIZE = 50;
     private static final int MAX_SEARCH_PASSENGERS = 9;
     private static final Set<String> SEARCH_SORT_FIELDS = Set.of(
@@ -45,6 +50,70 @@ public class FlightServiceImpl implements FlightService {
     public FlightServiceImpl(FlightRepository flightRepository, BookingRepository bookingRepository) {
         this.flightRepository = flightRepository;
         this.bookingRepository = bookingRepository;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PagedResponse<FlightResponse> browseFlights(
+            String sourceCode,
+            String destinationCode,
+            BigDecimal maxPrice,
+            int page,
+            int size,
+            String sortBy,
+            String sortDir
+    ) {
+        String normalizedSource = (sourceCode != null && !sourceCode.isBlank()) ? normalizeCode(sourceCode) : null;
+        String normalizedDestination = (destinationCode != null && !destinationCode.isBlank())
+                ? normalizeCode(destinationCode)
+                : null;
+        if (normalizedSource != null && normalizedSource.equals(normalizedDestination)) {
+            throw new BadRequestException("Source and destination airports must be different.");
+        }
+        if (maxPrice != null && maxPrice.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BadRequestException("Maximum price filter must be greater than zero.");
+        }
+
+        Pageable pageable = buildPageRequest(page, size, sortBy, sortDir, SEARCH_SORT_FIELDS);
+        Page<FlightResponse> result = flightRepository
+                .browseScheduledFlights(
+                        FlightStatus.SCHEDULED,
+                        LocalDateTime.now(),
+                        normalizedSource,
+                        normalizedDestination,
+                        maxPrice,
+                        pageable
+                )
+                .map(FlightResponse::from);
+        return PagedResponse.from(result);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FlightSummaryResponse getFlightSummary() {
+        LocalDateTime now = LocalDateTime.now();
+        long totalScheduledFlights = flightRepository.countUpcomingFlights(FlightStatus.SCHEDULED, now);
+        long uniqueRoutes = flightRepository.countDistinctUpcomingRoutes(FlightStatus.SCHEDULED, now);
+        long totalAvailableSeats = flightRepository.sumUpcomingAvailableSeats(FlightStatus.SCHEDULED, now);
+
+        BigDecimal minPrice = flightRepository.findMinUpcomingPrice(FlightStatus.SCHEDULED, now);
+        BigDecimal maxPrice = flightRepository.findMaxUpcomingPrice(FlightStatus.SCHEDULED, now);
+        Double avgRaw = flightRepository.findAverageUpcomingPrice(FlightStatus.SCHEDULED, now);
+
+        BigDecimal resolvedMin = minPrice != null ? minPrice : BigDecimal.ZERO;
+        BigDecimal resolvedMax = maxPrice != null ? maxPrice : BigDecimal.ZERO;
+        BigDecimal resolvedAvg = avgRaw != null
+                ? BigDecimal.valueOf(avgRaw).setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        return new FlightSummaryResponse(
+                totalScheduledFlights,
+                uniqueRoutes,
+                totalAvailableSeats,
+                resolvedMin,
+                resolvedMax,
+                resolvedAvg
+        );
     }
 
     @Override
@@ -97,6 +166,21 @@ public class FlightServiceImpl implements FlightService {
     @Transactional(readOnly = true)
     public FlightResponse getFlightById(Long id) {
         return FlightResponse.from(findFlightOrThrow(id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FlightSeatMapResponse getFlightSeatMap(Long id) {
+        Flight flight = findFlightOrThrow(id);
+        var occupiedSeats = bookingRepository.findOccupiedSeatNumbersByFlightId(flight.getId());
+        return new FlightSeatMapResponse(
+                flight.getId(),
+                flight.getFlightNumber(),
+                flight.getTotalSeats(),
+                flight.getAvailableSeats(),
+                SEATS_PER_ROW,
+                occupiedSeats
+        );
     }
 
     @Override
