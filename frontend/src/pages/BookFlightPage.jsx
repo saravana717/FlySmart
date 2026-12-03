@@ -62,9 +62,35 @@ export default function BookFlightPage() {
     loadFlight();
   }, [loadFlight]);
 
+  useEffect(() => {
+    if (user?.fullName) {
+      setPassengers((prev) =>
+        prev.map((item, idx) =>
+          idx === 0 && !item.fullName.trim() ? { ...item, fullName: user.fullName } : item
+        )
+      );
+    }
+  }, [user?.fullName]);
+
   const maxAllowedPassengers = flight ? Math.min(9, flight.availableSeats) : 9;
 
   const handlePassengerChange = (index, field, value) => {
+    const fieldKeyMap = {
+      fullName: `name_${index}`,
+      age: `age_${index}`,
+      gender: `gender_${index}`,
+    };
+    const errorKey = fieldKeyMap[field];
+    if (errorKey && validationErrors[errorKey]) {
+      setValidationErrors((prev) => {
+        const next = { ...prev };
+        delete next[errorKey];
+        return next;
+      });
+    }
+    if (submitError) {
+      setSubmitError('');
+    }
     setPassengers((prev) =>
       prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item))
     );
@@ -83,27 +109,52 @@ export default function BookFlightPage() {
 
   const validate = () => {
     const errors = {};
+    let firstFieldId = null;
+    let firstMessage = '';
+
     passengers.forEach((p, idx) => {
       const name = p.fullName.trim();
       const ageNum = Number(p.age);
       if (name.length < 2 || name.length > 100) {
         errors[`name_${idx}`] = 'Full name must be 2 to 100 characters.';
+        if (!firstFieldId) {
+          firstFieldId = `p-name-${idx}`;
+          firstMessage = `Passenger ${idx + 1}: Full name must be 2 to 100 characters.`;
+        }
       }
       if (p.age === '' || !Number.isInteger(ageNum) || ageNum < 0 || ageNum > 120) {
         errors[`age_${idx}`] = 'Age must be a whole number between 0 and 120.';
+        if (!firstFieldId) {
+          firstFieldId = `p-age-${idx}`;
+          firstMessage = `Passenger ${idx + 1}: Please enter a valid age (0–120).`;
+        }
       }
       if (!p.gender) {
         errors[`gender_${idx}`] = 'Select a gender.';
+        if (!firstFieldId) {
+          firstFieldId = `p-gender-${idx}`;
+          firstMessage = `Passenger ${idx + 1}: Select a gender.`;
+        }
       }
     });
+
     setValidationErrors(errors);
-    return Object.keys(errors).length === 0;
+    return { valid: Object.keys(errors).length === 0, firstFieldId, firstMessage };
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setSubmitError('');
-    if (!validate() || !flight) {
+    const { valid, firstFieldId, firstMessage } = validate();
+    if (!valid || !flight) {
+      if (!valid) {
+        setSubmitError(firstMessage || 'Please complete all required passenger details above.');
+        if (firstFieldId) {
+          const el = document.getElementById(firstFieldId);
+          el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+          el?.focus?.();
+        }
+      }
       return;
     }
 
@@ -197,23 +248,6 @@ export default function BookFlightPage() {
               </button>
             </div>
 
-            {submitError && (
-              <div className="alert-banner alert-error" role="alert">
-                <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 1 }} />
-                <div style={{ flex: 1 }}>
-                  <div>{submitError}</div>
-                  <button
-                    type="button"
-                    className="inline-refresh-btn"
-                    onClick={loadFlight}
-                  >
-                    <RefreshCw size={13} />
-                    <span>Refresh seat availability</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
             <form className="form-stack" onSubmit={handleSubmit} noValidate>
               {passengers.map((passenger, index) => (
                 <div key={index} className="passenger-form-box">
@@ -298,6 +332,32 @@ export default function BookFlightPage() {
                 onSelectActivePassenger={setActivePassengerIndex}
                 onAssignSeat={(idx, seat) => handlePassengerChange(idx, 'seatNumber', seat)}
               />
+
+              {!isFlightBookable && (
+                <div className="alert-banner alert-error" role="alert">
+                  <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 1 }} />
+                  <span>
+                    This flight cannot currently be booked ({flight.status}, {flight.availableSeats} seats left).
+                  </span>
+                </div>
+              )}
+
+              {submitError && (
+                <div className="alert-banner alert-error" role="alert">
+                  <AlertCircle size={18} style={{ flexShrink: 0, marginTop: 1 }} />
+                  <div style={{ flex: 1 }}>
+                    <div>{submitError}</div>
+                    <button
+                      type="button"
+                      className="inline-refresh-btn"
+                      onClick={loadFlight}
+                    >
+                      <RefreshCw size={13} />
+                      <span>Refresh seat availability</span>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               <button
                 type="submit"

@@ -181,6 +181,11 @@ describe('FlySmart Phase 6 Search, Booking, PNR & Admin Flows', () => {
     expect(await screen.findByText(/traveler details/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /seat 1a occupied/i })).toBeDisabled();
 
+    // Clicking Confirm Booking before filling Age shows a visible validation summary
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }));
+    expect(await screen.findByText(/passenger 1: please enter a valid age/i)).toBeInTheDocument();
+    expect(bookingApi.createBooking).not.toHaveBeenCalled();
+
     await user.type(screen.getByLabelText(/age/i, { selector: '#p-age-0' }), '29');
     await user.type(screen.getByLabelText(/full name/i, { selector: '#p-name-1' }), 'Meera Sharma');
     await user.type(screen.getByLabelText(/age/i, { selector: '#p-age-1' }), '27');
