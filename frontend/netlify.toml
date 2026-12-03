@@ -6,6 +6,7 @@
 
 [build.environment]
   NODE_VERSION = "20"
+  VITE_API_BASE_URL = "https://flysmart-backend-production.up.railway.app/api/v1"
 
 [[redirects]]
   from = "/*"
